@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+build/
+dist/
+*.spec
+*.pdf
+.rename_log.json
+*.exe
+renamer1.py
