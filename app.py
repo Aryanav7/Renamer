@@ -1,4 +1,4 @@
-"""Smart File Renamer window. Keep beside engine.py and NewRenamer.py."""
+
 import io
 import queue
 import threading
@@ -9,7 +9,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 import engine
 
-try:  # optional drag and drop
+try: 
     from tkinterdnd2 import DND_FILES, TkinterDnD
     Base = TkinterDnD.Tk
 except ImportError:
@@ -38,7 +38,7 @@ class App(Base):
         self.pattern_box = ttk.Entry(top, width=20, textvariable=self.pattern)
         self.pattern_box.pack(side="left")
         ttk.Checkbutton(top, text="Subfolders", variable=self.subfolders).pack(side="left", padx=6)
-        ttk.Checkbutton(top, text="AI titles", variable=self.use_ai,
+        ttk.Checkbutton(top, text="Smart titles", variable=self.use_ai,
                         command=self.warn_ai).pack(side="left")
         ttk.Button(top, text="Scan", command=self.scan).pack(side="left", padx=6)
 
@@ -74,7 +74,7 @@ class App(Base):
         self.update_buttons()
 
     def update_buttons(self):
-        """Gray out whatever can't be used right now."""
+        
         def set_state(widget, on):
             widget.state(["!disabled" if on else "disabled"])
         for widget in self.settings_widgets:
@@ -102,9 +102,9 @@ class App(Base):
 
     def warn_ai(self):
         if self.use_ai.get() and not messagebox.askokcancel(
-                "AI titles warning",
-                "AI titles can be wrong or made up. Check every name before renaming.\n\n"
-                "Scanning will also be slower. Ollama must be running.\n\nTurn on AI titles?",
+                "Smart titles warning",
+                "Smart titles are a best guess from the page's main words and can be wrong.\n\n"
+                "Check every name before renaming.\n\nTurn on Smart titles?",
                 icon="warning"):
             self.use_ai.set(False)
 

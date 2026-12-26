@@ -7,3 +7,5 @@ dist/
 .rename_log.json
 *.exe
 renamer1.py
+*.spec
+!SmartRenamer.spec

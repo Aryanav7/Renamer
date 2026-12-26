@@ -1,15 +1,21 @@
 """Scanning and title logic. Keep beside NewRenamer.py."""
-import json
+import os
 import re
-import urllib.request
+import sys
+from collections import Counter
 from pathlib import Path
 
 import NewRenamer as core
 
 IMAGES = {".jpg", ".jpeg", ".png"}
 TYPES = set(core.READERS) | IMAGES
-AI_URL = "http://localhost:11434/api/generate"  # Ollama, runs on your PC
-AI_MODEL = "llama3.2"
+STOP = set("the and for are with that this from what how why who can will into about "
+           "important introduction meaning definition unit notes chapter page their they "
+           "your you its has have was were not but also such these those".split())
+
+# In the .exe, the OCR language data is packed inside the app
+if getattr(sys, "frozen", False):
+    os.environ["TESSDATA_PREFIX"] = str(Path(sys._MEIPASS) / "tessdata")
 
 
 def page_text(path):
@@ -37,14 +43,25 @@ def page_text(path):
     return path.read_text(encoding="utf-8-sig", errors="ignore")[:3000]
 
 
-def ai_title(text, max_len):
-    prompt = (f"Write a short, complete file title (under {max_len} characters) for this "
-              "document. Reply with the title only.\n\n" + text[:2000])
-    body = json.dumps({"model": AI_MODEL, "prompt": prompt, "stream": False}).encode()
-    request = urllib.request.Request(AI_URL, body, {"Content-Type": "application/json"})
-    with urllib.request.urlopen(request, timeout=120) as reply:
-        lines = json.load(reply)["response"].strip().splitlines()
-    return core.good(lines[0].strip(" \"'*.")) if lines else None
+def smart_title(text, max_len):
+    """Offline pick: the heading-like line that best matches the page's main words."""
+    def words(line):
+        return [w for w in re.findall(r"[a-z]{3,}", line.lower()) if w not in STOP]
+
+    count, best, best_score = Counter(words(text)), None, 0
+    lines = [" ".join(l.split()) for l in text.splitlines()]
+    for position, line in enumerate(lines[:30]):
+        line = re.sub(r"^(\d+(\.\d+)*[.)]|\d+(\.\d+)+)\s+", "", line)
+        keys = words(line)
+        if (not core.good(line) or not keys or "@" in line or len(line.split()) > 12
+                or line.endswith((".", "?", "!", ";")) or re.match(r"(ID|Creator)\b", line, re.I)):
+            continue
+        score = sum(count[w] for w in keys) / (len(keys) + 1) / (1 + position / 8)
+        if len(line) > max_len:
+            score *= 0.7
+        if score > best_score:
+            best, best_score = line, score
+    return best
 
 
 def rule_title(path, text):
@@ -66,10 +83,7 @@ def suggest(path, pattern, max_len, use_ai):
     text, note, title = page_text(path), "", None
     core.MAX_LEN = max_len
     if use_ai and text.strip():
-        try:
-            title = ai_title(text, max_len)
-        except Exception:
-            note = "AI unavailable, used rule"
+        title = smart_title(text, max_len)
     title = title or rule_title(path, text)
     if not title:
         return None, "no title found"
